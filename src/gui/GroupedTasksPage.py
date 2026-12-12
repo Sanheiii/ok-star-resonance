@@ -43,18 +43,18 @@ class GroupedTasksPage(tasks_page.TasksPage):
 
     def _apply_filter(self):
         key = self.current_filter()
+        if key != tasks_page.KIND_ONETIME or self._show_grouped():
+            return super()._apply_filter()
         for section in (self.onetime_section, self.trigger_section):
             shown = 0
             for row in section.rows:
-                visible = tasks_page.matches_filter(row.task, key, row.is_trigger)
-                if (key == tasks_page.KIND_ONETIME and not self._show_grouped()
-                        and getattr(row.task, "group_name", None)):
-                    visible = False
+                visible = not row.is_trigger and not getattr(row.task, "group_name", None)
                 row.setVisible(visible)
                 shown += visible
+            section.shown = shown
             section.setVisible(shown > 0)
             section.set_count_text(str(shown))
-            section.set_collapsible(key == tasks_page.KIND_ALL)
+            section.set_collapsible(False)
         self._title_sections(key)
         if self.selected_task in self.rows and self.rows[self.selected_task].isHidden():
             first = next(

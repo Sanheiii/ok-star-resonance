@@ -1,49 +1,17 @@
-import ctypes
 import math
 import time
 from numbers import Real
-from ctypes import wintypes
 
 import cv2
 import numpy as np
 from ok import og, BaseTask
+from ok.device.interaction_methods.child_session import ChildSessionInteraction
 
 from src.MinimapSectorAngleDetector import MinimapSectorAngleDetector
 from src.interaction.mouse_keys import parse_mouse_key
+from src.interaction.relative_mouse import send_relative_mouse_input
 from src.key_config import KEY_SETTINGS
 from src.packet_capture.parser import ActorState
-
-
-_INPUT_MOUSE = 0
-_MOUSEEVENTF_MOVE = 0x0001
-
-
-class _MouseInput(ctypes.Structure):
-    _fields_ = (
-        ("dx", wintypes.LONG),
-        ("dy", wintypes.LONG),
-        ("mouse_data", wintypes.DWORD),
-        ("flags", wintypes.DWORD),
-        ("time", wintypes.DWORD),
-        ("extra_info", ctypes.c_size_t),
-    )
-
-
-class _InputUnion(ctypes.Union):
-    _fields_ = (("mouse", _MouseInput),)
-
-
-class _Input(ctypes.Structure):
-    _anonymous_ = ("data",)
-    _fields_ = (
-        ("type", wintypes.DWORD),
-        ("data", _InputUnion),
-    )
-
-
-_user32 = ctypes.WinDLL("user32", use_last_error=True)
-_user32.SendInput.argtypes = (wintypes.UINT, ctypes.POINTER(_Input), ctypes.c_int)
-_user32.SendInput.restype = wintypes.UINT
 
 
 class PacketCaptureRequiredError(RuntimeError):
@@ -52,6 +20,38 @@ class PacketCaptureRequiredError(RuntimeError):
 
 class SRTaskBase(BaseTask):
     """Shared Star Resonance helpers for one-shot and trigger tasks."""
+
+    @property
+    def in_child_session(self):
+        executor = getattr(self, "executor", None)
+        return executor is not None and isinstance(executor.interaction, ChildSessionInteraction)
+
+    def _child_mouse_button(self, key):
+        button = parse_mouse_key(key)
+        if button and self.in_child_session:
+            return {"x1": "mouse4", "x2": "mouse5"}.get(button, button)
+        return None
+
+    def send_key(self, key, down_time=0.02, interval=-1, after_sleep=0):
+        if button := self._child_mouse_button(key):
+            return self.click(key=button, down_time=down_time, interval=interval, after_sleep=after_sleep)
+        return super().send_key(key, down_time, interval, after_sleep)
+
+    def send_key_down(self, key, after_sleep=0):
+        if button := self._child_mouse_button(key):
+            self.mouse_down(key=button)
+            if after_sleep > 0:
+                self.sleep(after_sleep)
+            return
+        return super().send_key_down(key, after_sleep)
+
+    def send_key_up(self, key, after_sleep=0):
+        if button := self._child_mouse_button(key):
+            self.mouse_up(key=button)
+            if after_sleep > 0:
+                self.sleep(after_sleep)
+            return
+        return super().send_key_up(key, after_sleep)
 
     def validate_key(self, key):
         if parse_mouse_key(key) is not None:
@@ -329,22 +329,12 @@ class SRTaskBase(BaseTask):
         self.rotate_camera(self._angle_delta(target_heading, self.camera_direction))
         return True
 
-    @staticmethod
-    def _move_mouse_relative(dx, dy):
-        event = _Input(
-            type=_INPUT_MOUSE,
-            mouse=_MouseInput(
-                dx=dx,
-                dy=dy,
-                mouse_data=0,
-                flags=_MOUSEEVENTF_MOVE,
-                time=0,
-                extra_info=0,
-            ),
-        )
-        sent = _user32.SendInput(1, ctypes.byref(event), ctypes.sizeof(_Input))
-        if sent != 1:
-            raise ctypes.WinError(ctypes.get_last_error())
+    def _move_mouse_relative(self, dx, dy):
+        interaction = self.executor.interaction
+        if isinstance(interaction, ChildSessionInteraction):
+            interaction.client.call("move_relative", dx=int(dx), dy=int(dy))
+            return
+        send_relative_mouse_input(dx, dy)
 
     def move_to_position(
             self,

@@ -7,11 +7,6 @@ on:
         description: 'Existing tag to build and release, e.g. v0.2.28'
         required: true
         type: string
-      use_release:
-        description: 'Optional release API URL with a PyAppify v1.2.7 launcher to reuse'
-        required: false
-        default: ''
-        type: string
 
 permissions: write-all
 
@@ -106,9 +101,8 @@ jobs:
         env:
           CI: 'false'
         with:
-          version: 'v1.2.7'
+          version: 'v1.2.9'
           app_version: ${{ steps.meta.outputs.tag }}
-          use_release: ${{ inputs.use_release }}
 
       - name: Upload Artifact
         uses: actions/upload-artifact@v4

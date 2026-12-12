@@ -135,6 +135,27 @@ def game_window_pid(hwnd):
     return process_id.value
 
 
+def game_process_pid(device_manager):
+    """Find the game without treating a child session's HWND as a local handle."""
+    window = getattr(device_manager, "hwnd_window", None)
+    if not getattr(window, "is_child_session", False):
+        return game_window_pid(getattr(window, "hwnd", 0))
+
+    from ok.child_session.win_api import process_session_id
+
+    info = window.info()
+    session_id = info.get("session")
+    if not info.get("exists") or session_id is None:
+        return 0
+    names = {name.casefold() for name in device_manager.windows_capture_config["exe"]}
+    for process in psutil.process_iter(["name"]):
+        if (process.info["name"] or "").casefold() not in names:
+            continue
+        if process_session_id(process.pid) == session_id:
+            return process.pid
+    return 0
+
+
 def detect_process_device(pid, devices):
     """Return the Npcap device carrying a process's active remote connections."""
     if not pid:

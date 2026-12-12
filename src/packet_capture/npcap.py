@@ -7,6 +7,7 @@ from ctypes import POINTER, byref, c_char_p, c_int, c_uint, c_ubyte, c_void_p
 from dataclasses import dataclass
 
 PCAP_ERRBUF_SIZE = 256
+PCAP_IF_LOOPBACK = 0x00000001
 
 
 class _PcapIf(ctypes.Structure):
@@ -71,10 +72,12 @@ def list_devices():
         current = devices
         while current:
             item = current.contents
+            current = item.next
+            if item.flags & PCAP_IF_LOOPBACK:
+                continue
             name = item.name.decode("utf-8", errors="replace")
             description = item.description.decode("utf-8", errors="replace") if item.description else ""
             result.append(NpcapDevice(name, description))
-            current = item.next
     finally:
         if devices:
             lib.pcap_freealldevs(devices)
@@ -82,7 +85,7 @@ def list_devices():
 
 
 class NpcapCapture:
-    FILTER = b"tcp and not portrange 0-1000"
+    FILTER = b"tcp and not portrange 0-1000 and not ip net 127.0.0.0/8 and not ip6 host ::1"
 
     def __init__(self, device_name):
         self.lib = _library()

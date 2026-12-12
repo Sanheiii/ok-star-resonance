@@ -44,7 +44,7 @@
 ### 特性
 
 1. 能够任意16：9分辨率下运行,可窗口化,可全屏,屏幕缩放比例无要求
-2. 不可后台运行
+2. 默认在当前桌面前台运行。也可选择 [ChildSession 子会话](docs/guide/getting-started.md#childsession)，让游戏在独立的 Windows 会话中运行，主桌面的键鼠可继续使用。
 3. 基于PushDeer的状态通知，使用方法参考[PushDeer官方说明](https://www.pushdeer.com/)
 4. 支持用户自定义脚本
 

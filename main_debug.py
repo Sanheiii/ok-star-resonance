@@ -1,6 +1,6 @@
-from src.ok_script_runtime import configure_pyappify_runtime, prefer_installed_ok_script
+from src.ok_script_runtime import configure_ok_script_runtime, configure_pyappify_runtime
 
-prefer_installed_ok_script()
+configure_ok_script_runtime()
 
 import ok
 from src.config import config

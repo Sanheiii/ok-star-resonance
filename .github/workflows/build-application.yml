@@ -88,7 +88,7 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
           # Pin the PyAppify launcher/source version as recommended by its docs.
-          version: 'v1.2.7'
+          version: 'v1.2.9'
           app_version: ${{ env.BUILD_TAG }}
 
       - name: Upload build artifacts

@@ -27,5 +27,5 @@
 
 <div class="doc-alert doc-alert-note">
   <strong>运行方式</strong>
-  <p>游戏窗口必须保持在前台；当前版本不支持后台运行。</p>
+  <p>游戏窗口需要在所在桌面保持前台。选择 ChildSession 后，游戏在独立的 Windows 子会话中运行，主桌面的键鼠可继续使用。</p>
 </div>

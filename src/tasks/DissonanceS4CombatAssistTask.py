@@ -131,6 +131,14 @@ class DissonanceS4CombatAssistTask(SRTriggerTask):
 
     def _ensure_keyboard_monitor(self):
         monitor = self._physical_keyboard_monitor
+        if self.in_child_session:
+            if monitor.running:
+                self._stop_keyboard_monitor()
+                with self._physical_input_lock:
+                    self._physical_keys_down.clear()
+                    self._last_physical_input_time = None
+            self._keyboard_monitor_start_attempted = False
+            return False
         if monitor.running:
             return True
         if self._keyboard_monitor_start_attempted:

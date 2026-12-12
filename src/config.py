@@ -29,6 +29,7 @@ config = {
     'custom_tasks':True, # enable creating and editing custom tasks
     'debug': False,  # Optional, default: False
     'gui': {'type': 'qt'},
+    'child_session': {'resolution': (1920, 1080)},
     'config_folder': 'configs',
     'global_configs': [
         key_config_option,

@@ -15,7 +15,7 @@ def _load_pydivert():
 class WinDivertCapture:
     """Observe TCP packets as raw IPv4 datagrams without intercepting them."""
 
-    FILTER = "ip and tcp and tcp.SrcPort > 1000 and tcp.DstPort > 1000"
+    FILTER = "ip and tcp and not loopback and tcp.SrcPort > 1000 and tcp.DstPort > 1000"
     datalink = 12  # DLT_RAW
 
     def __init__(self):

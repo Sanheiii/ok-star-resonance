@@ -13,6 +13,15 @@ def prefer_installed_ok_script():
         sys.path.insert(0, str(installed_root))
 
 
+def configure_ok_script_runtime():
+    """Use the project agent in both installed and development environments."""
+    prefer_installed_ok_script()
+    from ok.child_session import host
+
+    agent = Path(__file__).resolve().parent.parent / "child_session_agent.py"
+    host.agent_script = lambda: str(agent)
+
+
 def configure_pyappify_runtime():
     """Adapt framework logging and Git proxy settings for PyAppify."""
     import pyappify

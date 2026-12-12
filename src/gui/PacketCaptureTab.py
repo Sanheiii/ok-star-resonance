@@ -21,7 +21,7 @@ from ok.ui.qt.kit.inputs import ComboBox
 from ok.ui.qt.kit.labels import Label
 from ok.ui.qt.widget.CustomTab import CustomTab
 from src.packet_capture import NpcapCapture, WinDivertCapture, list_devices
-from src.packet_capture.adapter_detection import detect_process_device, game_window_pid
+from src.packet_capture.adapter_detection import detect_process_device, game_process_pid
 from src.packet_capture.parser import ActorState, GamePacketParser
 
 
@@ -304,8 +304,7 @@ class PacketCaptureTab(CustomTab):
         if self.is_capturing:
             return
         try:
-            hwnd_window = getattr(og.device_manager, "hwnd_window", None)
-            pid = game_window_pid(getattr(hwnd_window, "hwnd", 0))
+            pid = game_process_pid(og.device_manager)
             if not pid:
                 self._show_auto_select_error("Connect to the game window first")
                 return
