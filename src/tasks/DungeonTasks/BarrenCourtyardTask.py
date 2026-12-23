@@ -43,8 +43,9 @@ class BarrenCourtyardTask(DungeonTaskBase):
                 self.return_to_initial_state()
 
     def exec(self):
-        if not self.begin():
-            return False
+        return self.begin() and self.run_route()
+
+    def run_route(self):
         self.investigate(self.INSTRUMENT_POSITION)
 
         if not self._follow_route((
@@ -125,7 +126,7 @@ class BarrenCourtyardTask(DungeonTaskBase):
         for _ in range(3):
             self.send_key('esc', after_sleep=2)
             self.next_frame()
-            if self.find_one('dungeon_scene_icon'):
+            if self._in_dungeon():
                 break
         self.info_set('State', 'Boss战斗中')
 

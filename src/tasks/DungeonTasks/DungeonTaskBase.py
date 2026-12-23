@@ -11,6 +11,15 @@ from src.tasks.ClaimMonthlyPassTask import ClaimMonthlyPassTask
 from src.tasks.SRTask import SRTask
 from src.tasks.SRTaskBase import PacketCaptureRequiredError
 
+# 简中退出弹窗的新旧版本按钮横向位置不同。
+EXIT_CONFIRM_MATCH = {
+    'horizontal_variance': 0.025,
+    'vertical_variance': 0.012,
+    'threshold': 0.85,
+    'use_gray_scale': True,
+}
+
+
 class DungeonTaskBase(SRTask):
 
     task_name = 'Unnamed Dungeon Task'
@@ -197,7 +206,7 @@ class DungeonTaskBase(SRTask):
             for entity_uuid, entity in nearby_entities.items()
         )
 
-    def investigate(self, pos=None):
+    def investigate(self, pos=None, *, interaction_delay=2):
         self.info_set('State', '准备交互开本仪器')
         self.sleep(2)
         current_position = self.position
@@ -217,9 +226,11 @@ class DungeonTaskBase(SRTask):
                 self.log_error('没有找到开本仪器')
                 return False
         self.info_set('State', f'前往开本仪器: {pos}')
-        self.move_to_position(current_position, pos, target_tolerance=1.5)
+        if self.move_to_position(current_position, pos, target_tolerance=1.5) is False:
+            self.log_error('前往开本仪器失败')
+            return False
         self.info_set('State', f'交互开本仪器')
-        self.sleep(2)
+        self.sleep(interaction_delay)
         self.send_key('f')
         self.info_set('State', f'点击开本')
         self.sleep(1)
@@ -265,23 +276,36 @@ class DungeonTaskBase(SRTask):
             self.log_error(f'拾取特殊奖励失败: {error}')
             return False
 
-    def enter(self, difficulty):
+    def _open_entrance(self):
         # 交互副本入口
         self.info_set('State', '等待副本入口按钮')
         if box:=self.wait_feature('dungeon_entrance', threshold=0.7):
             self.info_set('State', '点击交互副本入口')
             self.send_key_down('lalt')
-            self.sleep(0.1)
-            self.click(box)
-            self.sleep(0.1)
-            self.send_key_up('lalt')
+            try:
+                self.sleep(0.1)
+                self.click(box)
+                self.sleep(0.1)
+            finally:
+                self.send_key_up('lalt')
             self.sleep(1)
         else:
             self.log_error('没有找到副本入口')
             return False
+        return True
+
+    def _wait_for_dungeon_menu(self):
+        return self.wait_feature('dungeon_icon')
+
+    def enter(self, difficulty):
+        return self._configure_entry(difficulty) and self._select_team() and self._wait_for_entry()
+
+    def _configure_entry(self, difficulty):
+        if not self._open_entrance():
+            return False
         # 选择难度
         self.info_set('State', '等待选择难度')
-        if self.wait_feature('dungeon_icon'):
+        if self._wait_for_dungeon_menu():
             if difficulty is Difficulty.NORMAL:
                 if not self.has_normal_difficulty:
                     self.log_error('没有这个难度')
@@ -308,25 +332,41 @@ class DungeonTaskBase(SRTask):
             return False
         # 选择单双人模式
         self.info_set('State', '选择单双人模式')
+        if not self._wait_for_dungeon_menu():
+            return False
         self.click(0.812,0.859)
         self.sleep(1)
-        # 点击进入副本
+        return True
+
+    def _reject_frost_mage(self):
+        return DungeonTaskBase.get_dungeon_setting(self, 'Reject Frost Mage Teammates') and self.find_one(
+            'teammate_frost_mage', box=self.box_of_screen(0.236, 0.38, 0.931, 0.469)
+        )
+
+    def _select_team(self):
         while True:
             self.info_set('State', '点击进入副本')
             self.click(0.933,0.920)
             self.sleep(1)
-            if (not DungeonTaskBase.get_dungeon_setting(
-                    self, 'Reject Frost Mage Teammates')
-                    or not self.find_one('teammate_frost_mage', box=self.box_of_screen(0.236,0.38,0.931,0.469))):
+            if not self._reject_frost_mage():
                 break
             self.info_set('State', '拒绝冰魔导师队友')
             self.click(0.902,0.922)
             self.sleep(1)
             self.info_set('State', '等待进入副本按钮')
-            if not self.wait_feature('dungeon_icon'):
+            if not self._wait_for_dungeon_menu():
                 self.log_error('拒绝冰魔导师队友后没有找到进入副本按钮')
                 return False
-        # 等待副本UI
+        return True
+
+    extra_scene_detector = None
+
+    def _in_dungeon(self):
+        if self.extra_scene_detector and self.extra_scene_detector():
+            return True
+        return bool(self.find_one('dungeon_scene_icon'))
+
+    def _wait_for_entry(self):
         if not self.wait_feature('loading'):
             self.log_error('没有找到加载页面')
             return False
@@ -335,7 +375,7 @@ class DungeonTaskBase(SRTask):
             self.sleep(1)
             self.next_frame()
         self.info_set('State', '加载完成')
-        if not self.wait_feature('dungeon_scene_icon'):
+        if not self.wait_until(self._in_dungeon, time_out=10):
             self.log_error('加载完成后没有找到副本UI')
             return False
         self.info['Entry Count'] += 1
@@ -357,12 +397,13 @@ class DungeonTaskBase(SRTask):
         self.info_set('State', '本次副本成功')
         return True
 
-    def record_successful_clear(self):
+    def record_successful_clear(self, target_clear_count=None):
         self.info['Pass Count'] += 1
         self._update_pass_rate()
-        target_clear_count = DungeonTaskBase.get_dungeon_setting(
-            self, 'Target Clear Count (0 for unlimited)'
-        )
+        if target_clear_count is None:
+            target_clear_count = DungeonTaskBase.get_dungeon_setting(
+                self, 'Target Clear Count (0 for unlimited)'
+            )
         return (
             target_clear_count > 0
             and self.info['Pass Count'] >= target_clear_count
@@ -389,6 +430,8 @@ class DungeonTaskBase(SRTask):
             'jp': 'confirm_jp',
             'zht': 'confirm_zht',
         }.get(self.get_game_language(), 'confirm')
+        exit_match = EXIT_CONFIRM_MATCH if confirm == 'confirm' else {}
+        exit_pending = False
 
         claim_monthly_pass_task = self.get_task_by_class(ClaimMonthlyPassTask)
 
@@ -411,16 +454,24 @@ class DungeonTaskBase(SRTask):
 
             handled = False
             needs_confirmation = False
+            retry_exit = exit_pending
+            exit_pending = False
 
             if claim_monthly_pass_task.handle_monthly_card():
                 handled = True
 
+            elif retry_exit and (box := self.find_one(confirm, **exit_match)):
+                self.click(box)
+                handled = True
+
             elif box := self.find_one(['escape', 'leave_dungeon', 'dungeon_timeout']):
                 self.click(box)
+                exit_pending = True
                 handled = True
                 needs_confirmation = True
 
-            elif self.find_one('dungeon_scene_icon'):
+            elif self._in_dungeon():
+                exit_pending = True
                 self.send_key(DungeonTaskBase.get_custom_key(
                     self, 'Exit Dungeon'
                 ))
@@ -448,8 +499,11 @@ class DungeonTaskBase(SRTask):
                 handled = True
                 needs_confirmation = True
 
-            if needs_confirmation and (box := self.wait_feature(confirm, time_out=1)):
+            if needs_confirmation and (box := self.wait_feature(
+                    confirm, time_out=3 if exit_pending else 1,
+                    **(exit_match if exit_pending else {}))):
                 self.click(box)
+                exit_pending = False
 
             if not handled:
                 self.send_key('esc')

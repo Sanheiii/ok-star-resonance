@@ -38,8 +38,9 @@ class IllusionShroudDragonClawValleyTask(DungeonTaskBase):
                 self.return_to_initial_state()
 
     def exec(self):
-        if not self.begin():
-            return False
+        return self.begin() and self.run_route()
+
+    def run_route(self):
         self.investigate(self.INSTRUMENT_POSITION)
         if not self._follow_route((
                     (23.177, 32.644),

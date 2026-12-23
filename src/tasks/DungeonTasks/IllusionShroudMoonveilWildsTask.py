@@ -70,8 +70,9 @@ class IllusionShroudMoonveilWildsTask(DungeonTaskBase):
                 self.return_to_initial_state()
 
     def exec(self):
-        if not self.begin():
-            return False
+        return self.begin() and self.run_route()
+
+    def run_route(self):
         self.investigate(self.INSTRUMENT_POSITION)
         self._master_boss_entrance_found = False
 
@@ -97,7 +98,7 @@ class IllusionShroudMoonveilWildsTask(DungeonTaskBase):
         for _ in range(3):
             self.send_key('esc', after_sleep=2)
             self.next_frame()
-            if self.find_one('dungeon_scene_icon'):
+            if self._in_dungeon():
                 break
 
         if not self._move_to_entity(boss_position, 'Boss'):
@@ -117,7 +118,7 @@ class IllusionShroudMoonveilWildsTask(DungeonTaskBase):
         for _ in range(3):
             self.send_key('esc', after_sleep=2)
             self.next_frame()
-            if self.find_one('dungeon_scene_icon'):
+            if self._in_dungeon():
                 break
 
         return self.handle_end()

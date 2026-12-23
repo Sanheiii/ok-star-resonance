@@ -36,8 +36,9 @@ class MirrorJudgmentTask(DungeonTaskBase):
 
     def exec(self):
         # 进本与开启仪器
-        if not self.begin():
-            return False
+        return self.begin() and self.run_route()
+
+    def run_route(self):
         dungeon_scene_id = self.scene_id
         self.investigate((-29.350, -7.840))
 
