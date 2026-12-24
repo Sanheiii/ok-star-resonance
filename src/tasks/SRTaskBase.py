@@ -83,6 +83,7 @@ class SRTaskBase(BaseTask):
         ("s",), ("s", "a"), ("a",), ("w", "a"),
     )
     _MOVE_DURATION = 0.05
+    _MOVE_KEY_REFRESH_INTERVAL = 1.0
     _CAMERA_CORRECTION_THRESHOLD = 5
     _SPRINT_PROMPT_POSITION = (0.628, 0.968)
     _SPRINT_PROMPT_BGR = (0x35, 0xAE, 0xFF)
@@ -111,6 +112,7 @@ class SRTaskBase(BaseTask):
         self._movement_session_depth = 0
         self._movement_scene_id = None
         self._held_move_keys = ()
+        self._move_key_down_at = {}
 
     @property
     def packet_capture_tool(self):
@@ -618,7 +620,7 @@ class SRTaskBase(BaseTask):
                 line_tolerance,
                 line_correction_done,
             )
-            self._hold_move_keys(keys)
+            self._hold_move_keys(keys, now=now)
             last_sprint_at = self._try_sprint(
                 enable_sprint,
                 camera_aligned,
@@ -726,16 +728,24 @@ class SRTaskBase(BaseTask):
             return ("w", "d"), line_correction_done
         return keys, True
 
-    def _hold_move_keys(self, keys):
+    def _hold_move_keys(self, keys, now=None):
         keys = tuple(keys)
         held_keys = tuple(getattr(self, '_held_move_keys', ()))
+        previous_down_at = getattr(self, '_move_key_down_at', {})
+        if now is None:
+            now = time.monotonic()
+        down_at = {}
         for key in reversed(held_keys):
             if key not in keys:
                 self.send_key_up(key)
         for key in keys:
-            if key not in held_keys:
+            last_down = previous_down_at.get(key, now)
+            if key not in held_keys or now - last_down >= self._MOVE_KEY_REFRESH_INTERVAL:
                 self.send_key_down(key)
+                last_down = now
+            down_at[key] = last_down
         self._held_move_keys = keys
+        self._move_key_down_at = down_at
 
     def _try_sprint(
             self,

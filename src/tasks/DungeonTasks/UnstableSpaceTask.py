@@ -175,7 +175,7 @@ class UnstableSpaceTask(KanamiaTrialRoute, DungeonTaskBase):
                 if not self._reset_party() or not self._configure_entry(self.difficulty):
                     return False
                 continue
-            name = self.wait_until(self._match_title, time_out=1)
+            name = self.wait_until(self._match_title, time_out=3)
             route = prepare_master6(self, name) if name in self._enabled_names() else None
             if route is not None and not self._reject_frost_mage():
                 route.extra_scene_detector = self.extra_scene_detector

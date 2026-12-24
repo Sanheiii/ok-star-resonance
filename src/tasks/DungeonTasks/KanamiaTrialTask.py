@@ -23,11 +23,11 @@ class KanamiaTrialRoute:
         if not self._fight('第二轮'):
             return False
         if not self._interact('怪物 40324', entity_type=self.MONSTER, attr_id=40324,
-                              scroll=True, move_delay=2):
+                              scroll=True, move_delay=4):
             return False
         if not self._fight('第三轮'):
             return False
-        if not self._interact('NPC', entity_type=self.NPC, move_delay=2):
+        if not self._interact('NPC', entity_type=self.NPC, move_delay=10):
             return False
 
         boss = self._wait_target('首领', entity_type=self.MONSTER)

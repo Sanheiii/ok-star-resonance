@@ -279,7 +279,27 @@ class DungeonTaskBase(SRTask):
     def _open_entrance(self):
         # 交互副本入口
         self.info_set('State', '等待副本入口按钮')
-        if box:=self.wait_feature('dungeon_entrance', threshold=0.7):
+        def find_entrance():
+            frame = self.frame
+            new_box = self.find_one(
+                'dungeon_entrance_new', threshold=0.88, use_gray_scale=True, frame=frame
+            )
+            old_box = self.find_one('dungeon_entrance', threshold=0.7, frame=frame)
+            if new_box:
+                return True, new_box
+            if old_box:
+                return False, old_box
+            return None
+
+        entrance = self.wait_until(find_entrance)
+        if entrance:
+            is_new, box = entrance
+            if is_new:
+                self.send_key('f', after_sleep=1)
+                return True
+        else:
+            box = None
+        if box:
             self.info_set('State', '点击交互副本入口')
             self.send_key_down('lalt')
             try:
@@ -420,6 +440,15 @@ class DungeonTaskBase(SRTask):
         self.info['Consumable Use Count'] += 1
         return True
 
+    def _find_exit_confirmation(self, confirm, exit_match):
+        # Reuse the existing localized template in its original position first.
+        if box := self.find_one(confirm, **exit_match):
+            return box
+        # New UI places the same Confirm button text in a centered dialog.
+        return self.find_one(
+            confirm, box=self.box_of_screen(0.54, 0.70, 0.70, 0.78), **exit_match
+        )
+
     def return_to_initial_state(self, initial_scene_ids=(8, None)):
         self.info_set('State', '副本流程出现错误，尝试退回状态')
         # 在主城不截图
@@ -432,6 +461,13 @@ class DungeonTaskBase(SRTask):
         }.get(self.get_game_language(), 'confirm')
         exit_match = EXIT_CONFIRM_MATCH if confirm == 'confirm' else {}
         exit_pending = False
+        # Custom entrance flows (Unstable Space) keep their original recovery.
+        standard_entrance = getattr(type(self), '_open_entrance', None) is DungeonTaskBase._open_entrance
+
+        def find_exit_confirmation():
+            if standard_entrance:
+                return DungeonTaskBase._find_exit_confirmation(self, confirm, exit_match)
+            return self.find_one(confirm, **exit_match)
 
         claim_monthly_pass_task = self.get_task_by_class(ClaimMonthlyPassTask)
 
@@ -460,7 +496,7 @@ class DungeonTaskBase(SRTask):
             if claim_monthly_pass_task.handle_monthly_card():
                 handled = True
 
-            elif retry_exit and (box := self.find_one(confirm, **exit_match)):
+            elif retry_exit and (box := find_exit_confirmation()):
                 self.click(box)
                 handled = True
 
@@ -499,11 +535,20 @@ class DungeonTaskBase(SRTask):
                 handled = True
                 needs_confirmation = True
 
-            if needs_confirmation and (box := self.wait_feature(
-                    confirm, time_out=3 if exit_pending else 1,
-                    **(exit_match if exit_pending else {}))):
-                self.click(box)
-                exit_pending = False
+            if needs_confirmation:
+                if exit_pending and standard_entrance:
+                    box = self.wait_until(
+                        find_exit_confirmation,
+                        time_out=3,
+                    )
+                else:
+                    box = self.wait_feature(
+                        confirm, time_out=3 if exit_pending else 1,
+                        **(exit_match if exit_pending else {}),
+                    )
+                if box:
+                    self.click(box)
+                    exit_pending = False
 
             if not handled:
                 self.send_key('esc')
