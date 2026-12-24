@@ -29,6 +29,12 @@ class KanamiaTrialRoute:
             return False
         if not self._interact('NPC', entity_type=self.NPC, move_delay=10):
             return False
+        self.info_set('State', '跳过Boss出场动画')
+        for _ in range(3):
+            self.send_key('esc', after_sleep=2)
+            self.next_frame()
+            if self._in_dungeon():
+                break
 
         boss = self._wait_target('首领', entity_type=self.MONSTER)
         if boss is None or not self._approach(boss[1]):
