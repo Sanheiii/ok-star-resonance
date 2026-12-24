@@ -71,3 +71,4 @@ working_images/
 midi/
 ok_tasks/
 cache/
+test_*.py

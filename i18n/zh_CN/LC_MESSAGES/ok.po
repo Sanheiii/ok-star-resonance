@@ -881,3 +881,36 @@ msgstr "否"
 
 msgid "Show grouped tasks in On-demand"
 msgstr "在手动任务中显示已分类任务"
+
+msgid "Desktop resolution"
+msgstr "桌面分辨率"
+
+msgid "Waiting for desktop resolution confirmation: {size}"
+msgstr "正在等待桌面分辨率确认：{size}"
+
+msgid "Desktop: {size}"
+msgstr "桌面：{size}"
+
+msgid "Used on the next connection."
+msgstr "在下次连接时生效。"
+
+msgid "Could not change desktop resolution: {error}"
+msgstr "无法更改桌面分辨率：{error}"
+
+msgid "Desktop resolution was not confirmed; the previous setting was kept."
+msgstr "未确认桌面分辨率更新，已保留原设置。"
+
+msgid "The session disconnected before the desktop resolution was confirmed."
+msgstr "桌面分辨率确认前，会话已断开连接。"
+
+msgid "Child session is not connected"
+msgstr "子会话未连接"
+
+msgid "Invalid desktop resolution"
+msgstr "无效的桌面分辨率"
+
+msgid "UpdateSessionDisplaySettings failed: {result}"
+msgstr "UpdateSessionDisplaySettings 调用失败：{result}"
+
+msgid "Could not refresh the desktop preview: {error}"
+msgstr "无法刷新桌面预览：{error}"
