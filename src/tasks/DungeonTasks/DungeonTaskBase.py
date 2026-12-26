@@ -66,6 +66,10 @@ class DungeonTaskBase(SRTask):
             return False
         return True
 
+    def _open_season_shop(self) -> bool:
+        self.click(0.035, 0.454, after_sleep=1)
+        return True
+
     def redeem_items(self):
         if not DungeonTaskBase.get_dungeon_setting(self, 'Purchase Items'):
             return True
@@ -102,7 +106,8 @@ class DungeonTaskBase(SRTask):
 
         season_hub_key = DungeonTaskBase.get_custom_key(self, 'Season Hub')
         self.send_key(season_hub_key, after_sleep=2)
-        self.click(0.035, 0.454, after_sleep=1)
+        if not self._open_season_shop():
+            return False
         #Detect Purchase First
         if DungeonTaskBase.get_dungeon_setting(
                 self, 'Purchase Quota-limited Items First'):

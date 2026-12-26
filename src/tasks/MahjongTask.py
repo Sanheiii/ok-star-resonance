@@ -59,18 +59,22 @@ class MahjongTask(SRTask):
         while True:
             self.next_frame()
             self.run_game()
-            if (
-            box := self.find_one('mahjong_match', box=self.box_of_screen(0.73, 0.5, 0.77, 0.68))) and not self.find_one(
-                    'matching'):
+            box = self.find_one(
+                ['mahjong_match_new', 'mahjong_match'],
+                box=self.box_of_screen(0.73, 0.49, 0.79, 0.68),
+            )
+            if box and not self.find_one('matching'):
                 if self._stop_after_current_round:
                     self.log_info(self._app.tr('Mahjong stopped before starting the next match.'))
                     break
                 if datetime.now() - self.last_confirm > timedelta(seconds=30):
                     self.send_key_down('lalt')
-                    self.sleep(0.1)
-                    self.click(box)
-                    self.sleep(0.1)
-                    self.send_key_up('lalt')
+                    try:
+                        self.sleep(0.1)
+                        self.click(box)
+                        self.sleep(0.1)
+                    finally:
+                        self.send_key_up('lalt')
                     self.sleep(1)
             elif box := self.find_one(accept):
                 self.click(box)

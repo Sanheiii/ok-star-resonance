@@ -65,6 +65,15 @@ class UnstableSpaceTask(KanamiaTrialRoute, DungeonTaskBase):
                 return
         self.log_error('请至少勾选一个不稳定空间副本')
 
+    def _open_season_shop(self) -> bool:
+        self.click(0.034, 0.557, after_sleep=1)
+        if not self.wait_feature(
+                'season_shop_selected', time_out=3,
+                box=self.box_of_screen(0.012, 0.51, 0.056, 0.60)):
+            self.log_error('未识别到赛季积分商店，已停止购买')
+            return False
+        return True
+
     def _visible(self, name, region, threshold=0.75):
         left, top, right, bottom = region
         return bool(self.find_feature(

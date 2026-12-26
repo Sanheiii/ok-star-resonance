@@ -30,7 +30,7 @@
 - `src/packet_capture/`：抓包设备绑定、协议解析和线程安全状态。
 - `src/packet_capture/proto/BlueProtobuf.proto`：仓库维护的最小线协议定义。
 - `src/packet_capture/proto/BlueProtobuf_pb2.py`：由 `.proto` 生成；不要手工编辑。
-- `assets/coco_annotations.json`、`assets/images/`：模板匹配标注和图像，由程序自身处理`ok_templates/`目录下的文件产生。
+- `assets/templates/`：ok-script 从 `ok_templates/` 的源图和 COCO 标注生成的运行时模板。
 - `configs/`、`logs/`、`screenshots/`：运行时产物，不应提交。
 - `ok_templates/`、`midi/`：可选的本地内容，默认被 Git 忽略。
 
@@ -98,6 +98,27 @@ uv pip sync requirements.txt
 
 - 游戏区域坐标通常使用相对于画面的 0–1 比例，任何时候都不要直接写入像素坐标，但框架的某些方法不支持直接传入比例坐标，可能需要使用 `box_of_screen()`、`width_of_screen()`、`height_of_screen()` 等转换方法。
 - 保持源文件为 UTF-8。仓库中部分中文在某些 Windows PowerShell 输出编码下会显示为乱码；在确认文件真实编码前，不要批量“修复”中文或整文件重写。
+
+## 模板更新流程
+
+新增或修改模板时，按以下顺序操作，不要直接裁图写入或手工修改 `assets/templates/`。
+
+1. 在项目根目录检查 `git status --short` 和 `git -C ok_templates status --short`。`ok_templates/` 是独立仓库，主仓库不会记录其源图和标注变化。
+2. 先将截图副本放入 `ok_templates/`，在 `ok_templates/coco_annotations.json` 中维护 `images`、`categories` 和 `annotations`。类别名与任务引用的模板名一致，`bbox` 使用原图像素坐标 `[x, y, width, height]`。保留已有 ID，新增 ID 不得重复。
+3. 调用 `ok_templates/clean_template_data.py` 的 `process_coco_dataset(work_dir)` 裁剪，清除标注区域外的画面。脚本会删除输入副本并按列表顺序从 0 重新编号。增量更新时，在 `ok_templates/` 的临时子目录中仅放本次截图副本和对应的 `coco_annotations.json`，对该目录调用脚本，再按图像 ID 将处理后的图片和标注合并回源仓库，核对 `file_name`。不要对存在编号空缺的源库直接全量重排。
+4. 使用已安装的 ok-script 的 `generate_templates()` 从完整标注导出。该方法会移除输出目录中未被标注引用的模板，先将输出改为临时目录试生成并对比文件清单和内容，确认没有无关变更后再从项目根目录执行以下命令。
+
+```powershell
+# 按实际虚拟环境目录选择 Python 3.12，本地也可能使用 .venv
+@'
+from src.ok_script_runtime import prefer_installed_ok_script
+prefer_installed_ok_script()
+from ok.feature.FeatureSet import generate_templates
+generate_templates("ok_templates/coco_annotations.json", "assets/templates")
+'@ | .\venv\Scripts\python.exe -
+```
+
+5. 用原始截图验证模板在任务指定区域和阈值下能正确匹配，再检查两个仓库的 Git 状态，确认仅变更预期的源图、标注和生成模板，未遗留原始截图。
 
 ## 抓包子系统约定
 
